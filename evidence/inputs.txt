@@ -1,0 +1,13 @@
+Source Code/bootstrapper/assets/kstuff.elf: missing; see BUILDING.md
+Source Code/daemon/assets/ps5debug.elf: missing; see BUILDING.md
+Source Code/daemon/assets/ps5-app-dumper.elf: missing; see BUILDING.md
+Source Code/lib/libz.a: missing; see BUILDING.md
+Source Code/lib/libcurl.a: missing; see BUILDING.md
+Source Code/lib/libwolfssl.a: missing; see BUILDING.md
+Source Code/lib/libminizip.a: missing; see BUILDING.md
+Source Code/lib/libmicrohttpd.a: missing; see BUILDING.md
+Source Code/lib/libpsl.a: missing; see BUILDING.md
+Source Code/lib/libzstd.a: missing; see BUILDING.md
+dependencies/lib/libcrypto.a: missing; see BUILDING.md
+dependencies/lib/libssl.a: missing; see BUILDING.md
+dependencies/lib/libsqlite3.a: missing; see BUILDING.md

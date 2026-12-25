@@ -1,0 +1,169 @@
+Cloning into 'upstream'...
+Note: switching to 'b604e37a47dab2da840b5c859531de1eceda0ea1'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+Updating files:   3% (35/983)
+Updating files:   4% (40/983)
+Updating files:   5% (50/983)
+Updating files:   6% (59/983)
+Updating files:   7% (69/983)
+Updating files:   8% (79/983)
+Updating files:   9% (89/983)
+Updating files:  10% (99/983)
+Updating files:  10% (106/983)
+Updating files:  11% (109/983)
+Updating files:  12% (118/983)
+Updating files:  13% (128/983)
+Updating files:  14% (138/983)
+Updating files:  15% (148/983)
+Updating files:  15% (152/983)
+Updating files:  16% (158/983)
+Updating files:  17% (168/983)
+Updating files:  18% (177/983)
+Updating files:  19% (187/983)
+Updating files:  20% (197/983)
+Updating files:  21% (207/983)
+Updating files:  22% (217/983)
+Updating files:  23% (227/983)
+Updating files:  24% (236/983)
+Updating files:  25% (246/983)
+Updating files:  26% (256/983)
+Updating files:  26% (262/983)
+Updating files:  27% (266/983)
+Updating files:  28% (276/983)
+Updating files:  29% (286/983)
+Updating files:  30% (295/983)
+Updating files:  31% (305/983)
+Updating files:  32% (315/983)
+Updating files:  33% (325/983)
+Updating files:  34% (335/983)
+Updating files:  35% (345/983)
+Updating files:  36% (354/983)
+Updating files:  36% (362/983)
+Updating files:  37% (364/983)
+Updating files:  38% (374/983)
+Updating files:  39% (384/983)
+Updating files:  40% (394/983)
+Updating files:  41% (404/983)
+Updating files:  42% (413/983)
+Updating files:  43% (423/983)
+Updating files:  44% (433/983)
+Updating files:  45% (443/983)
+Updating files:  46% (453/983)
+Updating files:  47% (463/983)
+Updating files:  48% (472/983)
+Updating files:  49% (482/983)
+Updating files:  50% (492/983)
+Updating files:  51% (502/983)
+Updating files:  52% (512/983)
+Updating files:  53% (521/983)
+Updating files:  54% (531/983)
+Updating files:  55% (541/983)
+Updating files:  56% (551/983)
+Updating files:  57% (561/983)
+Updating files:  58% (571/983)
+Updating files:  59% (580/983)
+Updating files:  60% (590/983)
+Updating files:  61% (600/983)
+Updating files:  62% (610/983)
+Updating files:  63% (620/983)
+Updating files:  64% (630/983)
+Updating files:  65% (639/983)
+Updating files:  66% (649/983)
+Updating files:  67% (659/983)
+Updating files:  68% (669/983)
+Updating files:  69% (679/983)
+Updating files:  70% (689/983)
+Updating files:  71% (698/983)
+Updating files:  72% (708/983)
+Updating files:  73% (718/983)
+Updating files:  74% (728/983)
+Updating files:  75% (738/983)
+Updating files:  76% (748/983)
+Updating files:  77% (757/983)
+Updating files:  78% (767/983)
+Updating files:  79% (777/983)
+Updating files:  80% (787/983)
+Updating files:  81% (797/983)
+Updating files:  82% (807/983)
+Updating files:  83% (816/983)
+Updating files:  84% (826/983)
+Updating files:  85% (836/983)
+Updating files:  86% (846/983)
+Updating files:  87% (856/983)
+Updating files:  88% (866/983)
+Updating files:  89% (875/983)
+Updating files:  90% (885/983)
+Updating files:  91% (895/983)
+Updating files:  92% (905/983)
+Updating files:  93% (915/983)
+Updating files:  94% (925/983)
+Updating files:  95% (934/983)
+Updating files:  96% (944/983)
+Updating files:  97% (954/983)
+Updating files:  98% (964/983)
+Updating files:  99% (974/983)
+Updating files: 100% (983/983)
+Updating files: 100% (983/983), done.
+config.o 3752 16a191ce1d81a2228c5fb262d48213b9fcfc6befb9c2bfcde1864e73a5089aa9
+fps_formula.o 4344 1565bd42e98e144f271642161b0523b0329516dcb9a01e4f30b1d20a8c09aff1
+overlay-ui.o 6048 eaf0fdf1291f224f2f223dc5b43f8d0abd8827ec363f12d3423c00b0eefdc697
+config.o 3664 bfbf7e4792902edb3e1d85562a812d90d95476e2bb281c61b66e2cbe0361167d
+fps_formula.o 4344 1565bd42e98e144f271642161b0523b0329516dcb9a01e4f30b1d20a8c09aff1
+overlay-ui.o 6104 713d9306db32297e19f553f8408fa9185e09c435f9e219c70d6ab743a067dfc1
+Syntax shellui/src/hde64.cpp OK 1 warnings
+Syntax shellui/src/MonoUtils.cpp OK 5 warnings
+Syntax util/source/main.cpp OK 21 warnings
+Syntax util/source/msg.cpp OK 5 warnings
+✔ changing only an incbin asset rebuilds the embedded bytes (281.9637ms)
+✔ accepts valid page-aligned x86-64 payload (1.7582ms)
+✔ rejects the unaligned segment regression (0.5807ms)
+✔ rejects truncated segment content (0.263ms)
+✔ rejects non-executable entrypoint (0.2337ms)
+✔ rejects wrong architecture and truncated ELF headers (0.2635ms)
+✔ FPS selection and lock-free UI cache reject stale, future, torn and invalid readings (65759.5344ms)
+✔ overlay survives absent scenes and managed exceptions, and follows scene replacement (428.7902ms)
+✔ etaHEN plugin uses official 29-byte header and preserves its executable body (3.294ms)
+✔ value-less Toolbox buttons can reach their action handlers (2.2231ms)
+✔ dashboard URI reaches Toolbox through both Boot ABIs on supported 11.00+ profiles (1636.3015ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68723.3273
+✔ BOM, CRLF, leading whitespace, comments, empty lines and unterminated last record (14.1817ms)
+✔ split reads and 255-byte lines (13.7503ms)
+✔ combined section and key limit (15.3428ms)
+✔ reject malformed, empty, NUL, and unrecognized configurations (73.5601ms)
+✔ exact pair capacity and excess record rejection (13.3564ms)
+✔ diagnoses duplicates, invalid booleans and overlay position without printing raw values (39.8896ms)
+✔ C++ utility loads, reload failure, IPC response and optional worker lifetime (490.2988ms)
+✔ ShellUI uses the common parser, handles read faults and validates the overlay enum (491.6808ms)
+✔ refuses wildcard, public and nonnumeric binds (23.0149ms)
+✔ serves fixed reports only and rejects writes (147.9061ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1535.4344
+All baseline and revised hashes match.

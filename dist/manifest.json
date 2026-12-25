@@ -1,0 +1,42 @@
+{
+  "base": "b604e37a47dab2da840b5c859531de1eceda0ea1",
+  "tag": "v2.5B-14x-experimental.1",
+  "node": "v24.18.0",
+  "zig": "0.14.1",
+  "sdk": "v0.43",
+  "archives": {
+    "sdk": "a9cc9929f21b2b2c5d5b309f3bab4997067c45281c0622cf4838b1aecba66fcb",
+    "zig": "554f5378228923ffd558eac35e21af020c73789d87afeabf4bfd16f2e6feed2c"
+  },
+  "target": "14.42",
+  "supported": false,
+  "consoleTested": false,
+  "linkedPayload": false,
+  "files": [
+    {
+      "name": "config.o",
+      "bytes": 3664,
+      "sha256": "bfbf7e4792902edb3e1d85562a812d90d95476e2bb281c61b66e2cbe0361167d"
+    },
+    {
+      "name": "fps_formula.o",
+      "bytes": 4344,
+      "sha256": "1565bd42e98e144f271642161b0523b0329516dcb9a01e4f30b1d20a8c09aff1"
+    },
+    {
+      "name": "overlay-ui.o",
+      "bytes": 6104,
+      "sha256": "713d9306db32297e19f553f8408fa9185e09c435f9e219c70d6ab743a067dfc1"
+    },
+    {
+      "name": "config-check.exe",
+      "bytes": 22016,
+      "sha256": "fb01811382bd889bcb873c61691323d0c422302b3da5a013dba8e403e9c21594"
+    },
+    {
+      "name": "components.patch",
+      "bytes": 23293,
+      "sha256": "13519aadbabfcea7df7c0ae07ca5f62f846e700fd1b4c0da64bc6b66ba52bdc4"
+    }
+  ]
+}

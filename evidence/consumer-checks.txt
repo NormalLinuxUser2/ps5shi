@@ -1,0 +1,2 @@
+daemon/source/msg.cpp syntax OK 17 warnings
+util/source/cpp_service.cpp syntax OK 17 warnings

@@ -1,0 +1,604 @@
+diff --git a/Source Code/include/ini.h b/Source Code/include/ini.h
+index aa8f532..5ff2074 100644
+--- a/Source Code/include/ini.h	
++++ b/Source Code/include/ini.h	
+@@ -14,17 +14,23 @@ https://github.com/benhoyt/inih
+ #ifndef INI_H
+ #define INI_H
+ 
+-#include <stdio.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+-/* Make this header file easier to include in C++ code */
++/* ShellUI declares the same structures and exports C++ functions.
++ * Other consumers include the original header-only C API. */
++#ifdef ETAHEN_SHELL_INI
++#define ETAHEN_INI_API
++#else
++#define ETAHEN_INI_API static inline
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+ 
+ #define MAX_LINE 256
+ #define MAX_PAIRS 100
+-
+ typedef struct {
+     char key[MAX_LINE];
+     char value[MAX_LINE];
+@@ -34,115 +40,97 @@ typedef struct {
+     KeyValue pairs[MAX_PAIRS];
+     int count;
+ } IniParser;
++#endif
+ 
+-
+-#include <stdio.h>
+-#include <stdlib.h>
+-#include <string.h>
+-#include <ctype.h>
+-#include <fcntl.h>
+-
+-static void trim(char* str) {
+-    char* end = 0;
+-    // Trim leading space
+-    while (isspace((unsigned char)*str)) str++;
+-
+-    // Trim trailing space
+-    if (*str == 0) return;
+-
+-    end = str + strlen(str) - 1;
+-    while (end > str && isspace((unsigned char)*end)) end--;
+-
+-    // Write new null terminator
+-    *(end + 1) = 0;
++static inline char *ini_strip(char *s) {
++    while (*s == ' ' || *s == '\t' || *s == '\r') ++s;
++    size_t n = strlen(s);
++    while (n && (s[n-1] == ' ' || s[n-1] == '\t' || s[n-1] == '\r')) --n;
++    s[n] = 0;
++    return s;
+ }
+-static char* my_strchr(const char* str, int c) {
+-    while (*str != '\0') {
+-        if (*str == (char)c) {
+-            return (char*)str;
+-        }
+-        str++;
++
++static inline int ini_line(IniParser *p, char *section, char *line, int first) {
++    if (first && strncmp(line, "\xef\xbb\xbf", 3) == 0) line += 3;
++    line = ini_strip(line);
++    if (!*line || *line == ';' || *line == '#') return 1;
++    if (*line == '[') {
++        size_t n = strlen(line);
++        if (line[n-1] != ']') return 0;
++        line[n-1] = 0;
++        char *name = ini_strip(line+1);
++        if (!*name || strchr(name, ']') || strchr(name, '[')) return 0;
++        memcpy(section, name, strlen(name)+1);
++        return 1;
+     }
+-    return NULL;
++    char *sep = strchr(line, '=');
++    if (!sep || p->count >= MAX_PAIRS) return 0;
++    *sep = 0;
++    char *key = ini_strip(line);
++    char *value = ini_strip(sep+1);
++    size_t a = strlen(section), b = strlen(key);
++    if (!b || a + 1 + b >= MAX_LINE) return 0;
++    KeyValue *pair = &p->pairs[p->count++];
++    memcpy(pair->key, section, a);
++    pair->key[a] = '.';
++    memcpy(pair->key+a+1, key, b+1);
++    memcpy(pair->value, value, strlen(value)+1);
++    return 1;
+ }
+-static int ini_parser_load(IniParser* parser, const char* filename) {
+-    int fd = open(filename, O_RDONLY, 0);
+-    if (fd < 0) {
+-        return 0;
+-    }
+-    parser->count = 0;
+-
+-    char buffer[MAX_LINE];
+-    ssize_t bytesRead;
+-    int bufferIndex = 0;
+-    char section[MAX_LINE] = "";
+-
+-    while ((bytesRead = read(fd, buffer + bufferIndex, sizeof(buffer) - bufferIndex - 1)) > 0) {
+-        buffer[bytesRead + bufferIndex] = '\0';
+-        bufferIndex += bytesRead;
+-        char* line = buffer;
+-        char* lineEnd;
+ 
+-        //shellui_log("Buffer: %s", buffer);
+-
+-        while ((lineEnd = my_strchr(line, '\n')) != NULL) {
+-            *lineEnd = '\0';
+-            char trimmedLine[MAX_LINE];
+-            strncpy(trimmedLine, line, MAX_LINE);
+-            trim(trimmedLine);
+-
+-            if (trimmedLine[0] == ';' || trimmedLine[0] == '#' || trimmedLine[0] == '\0') {
+-                // Skip comments and empty lines
+-            }
+-            else if (trimmedLine[0] == '[' && trimmedLine[strlen(trimmedLine) - 1] == ']') {
+-                // Section header
+-                strncpy(section, trimmedLine + 1, strlen(trimmedLine) - 2);
+-                section[strlen(trimmedLine) - 2] = '\0';
+-                trim(section);
+-            }
+-            else {
+-                // Key-value pair
+-                char* delimiter = my_strchr(trimmedLine, '=');
+-                if (delimiter) {
+-                    *delimiter = '\0';
+-                    char key[MAX_LINE];
+-                    sprintf(key, "%s.%s", section, trimmedLine);
+-                    trim(key);
+-                    char* value = delimiter + 1;
+-                    trim(value);
+-
+-                    if (parser->count < MAX_PAIRS) {
+-                        strncpy(parser->pairs[parser->count].key, key, MAX_LINE);
+-                        strncpy(parser->pairs[parser->count].value, value, MAX_LINE);
+-                        parser->count++;
+-                    }
+-                }
++ETAHEN_INI_API int ini_parser_load(IniParser *p, const char *filename) {
++    if (!p) return 0;
++    p->count = 0;
++    if (!filename) return 0;
++    int flags = O_RDONLY;
++#ifdef _WIN32
++    flags |= _O_BINARY;
++#endif
++    int fd = open(filename, flags, 0);
++    if (fd < 0) return 0;
++    char block[512], line[MAX_LINE], section[MAX_LINE] = "";
++    size_t used = 0;
++    int first = 1, ok = 1;
++    while (ok) {
++        ssize_t n = read(fd, block, sizeof(block));
++        if (n < 0 && errno == EINTR) continue;
++        if (n < 0) { ok = 0; break; }
++        if (!n) {
++            line[used] = 0;
++            if (used) ok = ini_line(p, section, line, first);
++            break;
++        }
++        for (ssize_t i = 0; i < n; ++i) {
++            char c = block[i];
++            if (c == '\n') {
++                line[used] = 0;
++                ok = ini_line(p, section, line, first);
++                if (!ok) break;
++                used = 0;
++                first = 0;
++            } else if (!c || used == sizeof(line)-1) {
++                ok = 0;
++                break;
++            } else {
++                line[used++] = c;
+             }
+-
+-            line = lineEnd + 1;
+         }
+-
+-        bufferIndex = strlen(line);
+-        memmove(buffer, line, bufferIndex);
+     }
+-
+-    close(fd);
+-    return 1;
++    if (close(fd) != 0) ok = 0;
++    if (!ok) p->count = 0;
++    return ok;
+ }
+ 
+-
+-static const char* ini_parser_get(IniParser* parser, const char* key, const char* default_value) {
+-    for (int i = 0; i < parser->count; i++) {
+-        if (strcmp(parser->pairs[i].key, key) == 0) {
+-            return parser->pairs[i].value;
+-        }
++ETAHEN_INI_API const char *ini_parser_get(IniParser *p, const char *key, const char *fallback) {
++    if (!p || !key || p->count > MAX_PAIRS) return fallback;
++    for (int i = 0; i < p->count; ++i) {
++        if (strcmp(p->pairs[i].key, key) == 0) return p->pairs[i].value;
+     }
+-    return default_value;
++    return fallback;
+ }
+ 
+-
+-#ifdef __cplusplus
++#if defined(__cplusplus) && !defined(ETAHEN_SHELL_INI)
+ }
+ #endif
+-
++#undef ETAHEN_INI_API
+ #endif /* INI_H */
+diff --git a/Source Code/shellui/src/MonoUtils.cpp b/Source Code/shellui/src/MonoUtils.cpp
+index a54a705..c8327f5 100644
+--- a/Source Code/shellui/src/MonoUtils.cpp	
++++ b/Source Code/shellui/src/MonoUtils.cpp	
+@@ -648,7 +648,10 @@ bool LoadSettings()
+     global_conf.games_shortcut_opt = games_shortcut_opt ? (Games_Shortcut)atoi(games_shortcut_opt) : GAMES_SC_OFF;
+     global_conf.kstuff_shortcut_opt = kstuff_shortcut_opt ? (Kstuff_Shortcut)atoi(kstuff_shortcut_opt) : KSTUFF_SC_OFF;
+ 
+-    global_conf.overlay_pos = overlay_position ? (overlay_positions)atoi(overlay_position) : OVERLAY_POS_TOP_LEFT;
++    global_conf.overlay_pos =
++      overlay_position && overlay_position[0] >= '0' && overlay_position[0] <= '3' && !overlay_position[1]
++          ? static_cast<overlay_positions>(overlay_position[0] - '0')
++          : OVERLAY_POS_TOP_LEFT;
+ 
+ 
+ 
+diff --git a/Source Code/shellui/src/hde64.cpp b/Source Code/shellui/src/hde64.cpp
+index 6d0c9d0..0386f1d 100644
+--- a/Source Code/shellui/src/hde64.cpp	
++++ b/Source Code/shellui/src/hde64.cpp	
+@@ -338,105 +338,10 @@ unsigned int hde64_disasm(const void *code, hde64s *hs)
+ 
+ 
+ #ifndef HDE_DECODE_ONLY
+-void trim(char* str) {
+-    char* end;
+-    // Trim leading space
+-    while (isspace((unsigned char)*str)) str++;
+-
+-    // Trim trailing space
+-    if (*str == 0) return;
+-
+-    end = str + strlen(str) - 1;
+-    while (end > str && isspace((unsigned char)*end)) end--;
+-
+-    // Write new null terminator
+-    *(end + 1) = 0;
+-}
+-char* my_strchr(const char* str, int c) {
+-    while (*str != '\0') {
+-        if (*str == (char)c) {
+-            return (char*)str;
+-        }
+-        str++;
+-    }
+-    return NULL;
+-}
+-int ini_parser_load(IniParser* parser, const char* filename) {
+-    printf("Opening %s\n", filename);
+-    int fd = open(filename, O_RDONLY, 0);
+-    if (fd < 0) {
+-        puts("Unable to open it\n");
+-        return 0;
+-    }
+-
+-    puts("File opened!\n");
+-    char buffer[MAX_LINE];
+-    ssize_t bytesRead;
+-    int bufferIndex = 0;
+-    char section[MAX_LINE] = "";
+-
+-    while ((bytesRead = read(fd, buffer + bufferIndex, sizeof(buffer) - bufferIndex - 1)) > 0) {
+-        buffer[bytesRead + bufferIndex] = '\0';
+-        bufferIndex += bytesRead;
+-        char* line = buffer;
+-        char* lineEnd;
+-
+-        printf("line => %s\n", line);
+-
+-        while ((lineEnd = my_strchr(line, '\n')) != NULL) {
+-            *lineEnd = '\0';
+-            char trimmedLine[MAX_LINE];
+-            strncpy(trimmedLine, line, MAX_LINE);
+-            trim(trimmedLine);
+-
+-            if (trimmedLine[0] == ';' || trimmedLine[0] == '#' || trimmedLine[0] == '\0') {
+-                // Skip comments and empty lines
+-            }
+-            else if (trimmedLine[0] == '[' && trimmedLine[strlen(trimmedLine) - 1] == ']') {
+-                // Section header
+-                strncpy(section, trimmedLine + 1, strlen(trimmedLine) - 2);
+-                section[strlen(trimmedLine) - 2] = '\0';
+-                trim(section);
+-            }
+-            else {
+-                // Key-value pair
+-                char* delimiter = my_strchr(trimmedLine, '=');
+-                if (delimiter) {
+-                    *delimiter = '\0';
+-                    char key[MAX_LINE];
+-                    sprintf(key, "%s.%s", section, trimmedLine);
+-                    trim(key);
+-                    char* value = delimiter + 1;
+-                    trim(value);
+-
+-                    if (parser->count < MAX_PAIRS) {
+-                        strncpy(parser->pairs[parser->count].key, key, MAX_LINE);
+-                        strncpy(parser->pairs[parser->count].value, value, MAX_LINE);
+-                        parser->count++;
+-                    }
+-                }
+-            }
+-
+-            line = lineEnd + 1;
+-        }
+-
+-        bufferIndex = strlen(line);
+-        memmove(buffer, line, bufferIndex);
+-    }
+-
+-    close(fd);
+-    return 1;
+-}
+-
+-
+-const char* ini_parser_get(IniParser* parser, const char* key, const char* default_value) {
+-    for (int i = 0; i < parser->count; i++) {
+-        if (strcmp(parser->pairs[i].key, key) == 0) {
+-            return parser->pairs[i].value;
+-        }
+-    }
+-    return default_value;
+-}
++#define ETAHEN_SHELL_INI
++#include "../../include/ini.h"
++#undef ETAHEN_SHELL_INI
++static_assert(sizeof(IniParser) == 51204 && sizeof(KeyValue) == 512, "INI layout changed");
+ 
+ #endif // HDE_DECODE_ONLY
+ #endif // defined(_M_X64) || defined(__x86_64__)
+diff --git a/Source Code/shellui/src/overlay-ui.cpp b/Source Code/shellui/src/overlay-ui.cpp
+index 2a6e310..de014df 100644
+--- a/Source Code/shellui/src/overlay-ui.cpp	
++++ b/Source Code/shellui/src/overlay-ui.cpp	
+@@ -12,6 +12,7 @@ MonoObject* OverlayRoot() {
+     auto get=prop?mono_property_get_get_method(prop):nullptr;
+     if (!find || !get) return nullptr;
+     void* args[]={mono_string_new(Root_Domain,"Game")};
++    if (!args[0]) return nullptr;
+     MonoObject* exception=nullptr;
+     auto current=mono_runtime_invoke(find,nullptr,args,&exception);
+     if (exception || !current) return nullptr;
+@@ -20,23 +21,25 @@ MonoObject* OverlayRoot() {
+     return root;
+ }
+ MonoObject* OverlayFind(MonoObject* root,const char* name) {
+-    if (!root || !name || !pui_img) return nullptr;
++    if (!root || !name || !pui_img || !Root_Domain) return nullptr;
+     auto klass=mono_class_from_name(pui_img,"Sce.PlayStation.PUI.UI2","Widget");
+     auto method=klass?mono_class_get_method_from_name(klass,"FindWidgetByName",1):nullptr;
+     if (!method) return nullptr;
+     void* args[]={mono_string_new(Root_Domain,name)};
++    if (!args[0]) return nullptr;
+     MonoObject* exception=nullptr;
+     auto widget=mono_runtime_invoke(method,root,args,&exception);
+     if(exception){P5Event("overlay FindWidget exception");return nullptr;}
+     return widget;
+ }
+ bool OverlayText(MonoObject* label,const char* text) {
+-    if (!label || !text || !pui_img) return false;
++    if (!label || !text || !pui_img || !Root_Domain) return false;
+     auto klass=mono_class_from_name(pui_img,"Sce.PlayStation.PUI.UI2","Label");
+     auto prop=klass?mono_class_get_property_from_name(klass,"Text"):nullptr;
+     auto method=prop?mono_property_get_set_method(prop):nullptr;
+     if(!method)return false;
+     void* args[]={mono_string_new(Root_Domain,text)};
++    if (!args[0]) return false;
+     MonoObject* exception=nullptr;
+     mono_runtime_invoke(method,label,args,&exception);
+     if(exception)P5Event("overlay Text setter exception");
+diff --git a/Source Code/util/source/main.cpp b/Source Code/util/source/main.cpp
+index d82b3b5..281d28f 100644
+--- a/Source Code/util/source/main.cpp	
++++ b/Source Code/util/source/main.cpp	
+@@ -102,14 +102,22 @@ bool if_exists(const char* path) {
+     return stat(path, &buffer) == 0;
+ }
+ 
++static atomic_bool discord_started = false;
++
++static void join_discord_if_started() {
++    if (atomic_exchange(&discord_started, false)) {
++        const int rc = pthread_join(discordRpcServerThread, NULL);
++        if (rc) port_result("utility", "Discord RPC join", 0, rc);
++    }
++}
++
+ static void cleanup(void) {
+     notify(true, "etaHEN utilities daemon has crashed...\n\nAttemping to recover...");
+ 
+     if (global_conf.FTP)
+         ShutdownFTP();
+ 
+-    if (global_conf.discord_rpc)
+-        pthread_join(discordRpcServerThread, NULL);
++    join_discord_if_started();
+ 
+     shutdown_klog();
+     pthread_join(kernelrw_thread, NULL);
+@@ -127,41 +135,32 @@ void __stack_chk_fail(void) {
+     puts("Stack smashing detected.");
+ }
+ 
+-void LoadSettings(void) {
+-    if (if_exists(ETAHEN_CONFIG_PATH)) {
+-        IniParser parser;
+-
+-        if (ini_parser_load(&parser, ETAHEN_CONFIG_PATH)) {
+-            const char* FTP_str = ini_parser_get(&parser, "Settings.FTP", "1");
+-            const char* DPI_str = ini_parser_get(&parser, "Settings.DPI", "0");
+-            const char* discord_rpc_str = ini_parser_get(&parser, "Settings.discord_rpc", "0");
+-            const char* allow_data_n_sandbox = ini_parser_get(&parser, "Settings.Allow_data_in_sandbox", "1");
+-            const char* ftp_dev_access = ini_parser_get(&parser, "Settings.ALLOW_FTP_DEV_ACCESS", "0");
+-            const char* lite_mode = ini_parser_get(&parser, "Settings.LiteMode", "0");
+-            const char* DPI_v2 = ini_parser_get(&parser, "Settings.DPI_v2", "0");
+-            const char* Klog_str = ini_parser_get(&parser, "Settings.Klog", "0");
+-            const char* toolbox_for_rest = ini_parser_get(&parser, "Settings.disable_toolbox_auto_start_for_rest_mode", "0");\
+-				const char* legacy_cmd_server_str = ini_parser_get(&parser, "Settings.legacy_cmd_server", "0");
+-
+-            global_conf.discord_rpc = discord_rpc_str ? atoi(discord_rpc_str) : 0;
+-            global_conf.allow_data = allow_data_n_sandbox ? atoi(allow_data_n_sandbox) : 0;
+-            global_conf.has_ftp_dev = ftp_dev_access ? atoi(ftp_dev_access) : 0;
+-            global_conf.FTP = FTP_str ? atoi(FTP_str) : 0;
+-            global_conf.DPI = DPI_str ? atoi(DPI_str) : 0;
+-            global_conf.lite = lite_mode ? atoi(lite_mode) : 0;
+-            global_conf.DPI_v2 = DPI_v2 ? atoi(DPI_v2) : 0;
+-            global_conf.toolbox_auto_start = atoi(ini_parser_get(&parser, "Settings.toolbox_auto_start", "1"));
+-            global_conf.klog = Klog_str ? atoi(Klog_str) : 0;
+-            global_conf.disable_toolbox_for_rest = toolbox_for_rest ? atoi(toolbox_for_rest) : 0;
+-			global_conf.legacy_cmd_server = legacy_cmd_server_str ? atoi(legacy_cmd_server_str) : 0;
+-            
+-            if (if_exists("/mnt/usb0/toolbox_auto_start"))
+-                global_conf.toolbox_auto_start = false;
+-        } else {
+-            etaHEN_log("Failed to load config.ini");
+-            notify(true, "Failed to load config.ini");
+-        }
++// Keep the last complete settings on reload failure. Cold start defaults are off.
++bool LoadSettings(void) {
++    IniParser parser;
++    if (!ini_parser_load(&parser, ETAHEN_CONFIG_PATH) || !parser.count) {
++        etaHEN_log("Settings unreadable or empty, keeping prior settings");
++        return false;
+     }
++    auto enabled = [&](const char *key) {
++        const char *value = ini_parser_get(&parser, key, "0");
++        if (!strcmp(value, "1")) return true;
++        if (strcmp(value, "0")) etaHEN_log("Invalid boolean for %s, disabled", key);
++        return false;
++    };
++    global_conf.discord_rpc = enabled("Settings.discord_rpc");
++    global_conf.allow_data = enabled("Settings.Allow_data_in_sandbox");
++    global_conf.has_ftp_dev = enabled("Settings.ALLOW_FTP_DEV_ACCESS");
++    global_conf.FTP = enabled("Settings.FTP");
++    global_conf.DPI = enabled("Settings.DPI");
++    global_conf.lite = enabled("Settings.LiteMode");
++    global_conf.DPI_v2 = enabled("Settings.DPI_v2");
++    global_conf.toolbox_auto_start = enabled("Settings.toolbox_auto_start") &&
++        !if_exists("/mnt/usb0/toolbox_auto_start");
++    global_conf.klog = enabled("Settings.Klog");
++    global_conf.disable_toolbox_for_rest = enabled("Settings.disable_toolbox_auto_start_for_rest_mode");
++    global_conf.legacy_cmd_server = enabled("Settings.legacy_cmd_server");
++    return true;
+ }
+ bool patchShellActi();
+ 
+@@ -176,8 +175,10 @@ int main(void) {
+     pthread_t ipc_server = 0, cheat_cache = 0;//, j_ftp = 0;
+     char tmp_buf[200];
+     
+-    sceNetCtlInit();
+-    sceUserServiceInitialize(NULL);
++    const int network_status = sceNetCtlInit();
++    const int user_status = sceUserServiceInitialize(NULL);
++    port_result("utility", "network initialization", network_status, 0);
++    port_result("utility", "user service initialization", user_status, 0);
+     etaHEN_log("util daemon entered");
+ 
+     if (setjmp(g_catch_buf) == 0)
+@@ -194,15 +195,15 @@ int main(void) {
+     set_proc_authid(getpid(), DEBUG_AUTHID);
+ 
+ 
+-    global_conf.allow_data = true;
+-    global_conf.DPI = true;
++    global_conf.allow_data = false;
++    global_conf.DPI = false;
+     global_conf.seconds = 0;
+-    global_conf.FTP = true;
++    global_conf.FTP = false;
+     global_conf.discord_rpc = false;
+     global_conf.has_ftp_dev = false;
+-    global_conf.toolbox_auto_start = true;
++    global_conf.toolbox_auto_start = false;
+     global_conf.DPI_v2 = false;
+-    global_conf.klog = true;
++    global_conf.klog = false;
+ 	global_conf.legacy_cmd_server_exit = false;
+ 
+     rename("/data/etaHEN/experimental-utility.log","/data/etaHEN/experimental-utility.previous.log");
+@@ -278,8 +279,12 @@ int main(void) {
+                 etaHEN_log("[Setting enabled] Starting FTP Server...");
+         }
+         
+-        if (global_conf.discord_rpc) {
+-            pthread_create(&discordRpcServerThread, NULL, startDiscordRpcServer, NULL);
++        if (global_conf.discord_rpc && network_status == 0 && user_status == 0) {
++            const int rc = pthread_create(&discordRpcServerThread, NULL, startDiscordRpcServer, NULL);
++            discord_started = rc == 0;
++            port_result("utility", "Discord RPC thread", rc == 0, rc);
++        } else if (global_conf.discord_rpc) {
++            etaHEN_log("Discord RPC skipped because prerequisites are unavailable");
+         }
+         
+         if (global_conf.DPI) {
+@@ -293,10 +298,8 @@ int main(void) {
+         }
+ 
+         if(global_conf.klog){
+-           etaHEN_log("Starting klog thread...");
+-           start_klog();
++           if (!start_klog()) etaHEN_log("Log service startup failed");
+         }
+-        etaHEN_log("started klog thread...");
+         
+         pthread_create(&cmd_server, NULL, runCommandNControlServer, NULL);
+         etaHEN_log("loading settings...");
+@@ -306,8 +309,7 @@ int main(void) {
+         etaHEN_log("Caching cheat list...");
+         pthread_create(&cheat_cache, NULL, MakeInitialCheatCache, NULL);
+ 
+-        if (global_conf.discord_rpc)
+-            pthread_join(discordRpcServerThread, NULL);
++        join_discord_if_started();
+ 
+         port_stage("utility","service startup complete; waiting for command service");
+         pthread_join(cmd_server, NULL);
+diff --git a/Source Code/util/source/msg.cpp b/Source Code/util/source/msg.cpp
+index f13a385..7a2ab35 100644
+--- a/Source Code/util/source/msg.cpp	
++++ b/Source Code/util/source/msg.cpp	
+@@ -660,9 +660,7 @@ void handleIPC(struct clientArgs *client, std::string &inputStr,
+     break;
+   }
+   case BREW_RELOAD_SETTINGS: {
+-    LoadSettings();
+-    //notify(true, "Reloaded Settings");
+-    reply(sender_app, false);
++    reply(sender_app, !LoadSettings());
+     break;
+   }
+   default:
+diff --git a/tests/overlay-ui.test.mjs b/tests/overlay-ui.test.mjs
+index 687395d..0f6e885 100644
+--- a/tests/overlay-ui.test.mjs
++++ b/tests/overlay-ui.test.mjs
+@@ -26,7 +26,8 @@ MonoMethod* mono_class_get_method_from_name(MonoClass*,const char* name,int){
+ MonoProperty* mono_class_get_property_from_name(MonoClass*,const char* name){return !strcmp(name,"Text")?&setter:&get;}
+ MonoMethod* mono_property_get_get_method(MonoProperty* p){return missingMethod?nullptr:p;}
+ MonoMethod* mono_property_get_set_method(MonoProperty* p){return missingMethod?nullptr:p;}
+-void* mono_string_new(void*,const char* s){return (void*)s;}
++static bool noString=false;
++void* mono_string_new(void* domain,const char* s){assert(domain);return noString?nullptr:(void*)s;}
+ MonoObject* mono_runtime_invoke(MonoMethod* m,MonoObject* instance,void** args,MonoObject** error){
+  ++calls;assert(error);*error=throwNow?&exceptionObject:nullptr;if(throwNow)return nullptr;
+  if(m==&find){assert(!instance&&args&&!strcmp((char*)args[0],"Game"));return current;}
+@@ -43,6 +44,12 @@ int main(){
+  missingMethod=true;assert(!OverlayRoot());assert(!OverlayFind(&rootA,"fps"));assert(!OverlayText(&label,"60.0"));missingMethod=false;
+  int before=calls;assert(!OverlayFind(nullptr,"fps"));assert(!OverlayText(nullptr,"60.0"));assert(calls==before);
+  assert(OverlayFind(&rootA,"fps")==&label);assert(OverlayText(&label,"60.0"));
++ before=calls;
++ Root_Domain=nullptr;
++ assert(!OverlayRoot()&&!OverlayFind(&rootA,"fps")&&!OverlayText(&label,"60.0"));
++ Root_Domain=&klass;noString=true;
++ assert(!OverlayRoot()&&!OverlayFind(&rootA,"fps")&&!OverlayText(&label,"60.0"));
++ assert(calls==before);noString=false;
+  throwNow=true;assert(!OverlayRoot());assert(!OverlayFind(&rootA,"fps"));assert(!OverlayText(&label,"60.0"));
+  return 0;
+ }`;

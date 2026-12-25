@@ -1,0 +1,37 @@
+✔ changing only an incbin asset rebuilds the embedded bytes (508.256ms)
+✔ accepts valid page-aligned x86-64 payload (1.8323ms)
+✔ rejects the unaligned segment regression (0.6234ms)
+✔ rejects truncated segment content (0.2659ms)
+✔ rejects non-executable entrypoint (0.2363ms)
+✔ rejects wrong architecture and truncated ELF headers (0.268ms)
+✔ FPS selection and lock-free UI cache reject stale, future, torn and invalid readings (296.0903ms)
+✔ overlay survives absent scenes and managed exceptions, and follows scene replacement (427.6131ms)
+✔ etaHEN plugin uses official 29-byte header and preserves its executable body (3.1373ms)
+✔ value-less Toolbox buttons can reach their action handlers (2.2774ms)
+✔ dashboard URI reaches Toolbox through both Boot ABIs on supported 11.00+ profiles (302.1692ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2139.5079
+✔ BOM, CRLF, leading whitespace, comments, empty lines and unterminated last record (11.9794ms)
+✔ split reads and 255-byte lines (14.0037ms)
+✔ combined section and key limit (13.9215ms)
+✔ reject malformed, empty, NUL, and unrecognized configurations (73.1158ms)
+✔ exact pair capacity and excess record rejection (14.8429ms)
+✔ diagnoses duplicates, invalid booleans and overlay position without printing raw values (39.943ms)
+✔ C++ utility loads, reload failure, IPC response and optional worker lifetime (286.5362ms)
+✔ ShellUI uses the common parser, handles read faults and validates the overlay enum (293.6037ms)
+✔ refuses wildcard, public and nonnumeric binds (23.9791ms)
+✔ serves fixed reports only and rejects writes (135.612ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1110.6199

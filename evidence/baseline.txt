@@ -1,0 +1,19 @@
+✔ changing only an incbin asset rebuilds the embedded bytes (298.9624ms)
+✔ accepts valid page-aligned x86-64 payload (1.6782ms)
+✔ rejects the unaligned segment regression (1.058ms)
+✔ rejects truncated segment content (0.2868ms)
+✔ rejects non-executable entrypoint (0.2332ms)
+✔ rejects wrong architecture and truncated ELF headers (0.2597ms)
+✔ FPS selection and lock-free UI cache reject stale, future, torn and invalid readings (65628.9511ms)
+✔ overlay survives absent scenes and managed exceptions, and follows scene replacement (423.0531ms)
+✔ etaHEN plugin uses official 29-byte header and preserves its executable body (4.3201ms)
+✔ value-less Toolbox buttons can reach their action handlers (2.1544ms)
+✔ dashboard URI reaches Toolbox through both Boot ABIs on supported 11.00+ profiles (1639.4138ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68603.1498
